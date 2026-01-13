@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CarCategory {
+  Economy
+  Sedan
+  SUV
+  Luxury
+}
+
+enum Transmission {
+  Manual
+  Automatic
+}
+
+enum FuelType {
+  Petrol
+  Diesel
+  Hybrid
+  Electric
+}
+
+enum CarStatus {
+  Available
+  Maintenance
+}
+
+enum ReservationStatus {
+  Pending
+  Confirmed
+  Cancelled
+  Completed
+}
+
+enum PaymentStatus {
+  Unpaid
+  Paid
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Car {
+  id           String       @id @default(uuid())
+  brand        String
+  model        String
+  year         Int
+  category     CarCategory
+  transmission Transmission
+  fuelType     FuelType
+  dailyPrice   Decimal      @db.Decimal(10, 2)
+  status       CarStatus    @default(Available)
+  description  String?
+  imageUrls    String[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  isDeleted    Boolean      @default(false)
+
+  reservations Reservation[]
+
+  @@index([status, isDeleted])
+  @@index([category])
+}
+
+model Customer {
+  id                   String   @id @default(uuid())
+  fullName             String
+  phoneNumber          String
+  email                String?
+  nationalIdOrPassport String
+  drivingLicenseNumber String
+  address              String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  isDeleted            Boolean  @default(false)
+
+  reservations Reservation[]
+
+  @@index([phoneNumber])
+  @@index([nationalIdOrPassport])
+}
+
+model Reservation {
+  id            String            @id @default(uuid())
+  carId         String
+  customerId    String
+  startDate     DateTime          @db.Date
+  endDate       DateTime          @db.Date
+  totalPrice    Decimal           @db.Decimal(10, 2)
+  status        ReservationStatus @default(Pending)
+  paymentStatus PaymentStatus     @default(Unpaid)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  car      Car      @relation(fields: [carId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@index([carId, startDate, endDate])
+  @@index([status])
+  @@index([customerId])
+}
